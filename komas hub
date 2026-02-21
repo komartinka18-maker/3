@@ -1,0 +1,174 @@
+-- ============================================================
+-- KOMA HUB : FINAL & ABSOLUTE FIX
+-- FIXED: AUTO STEAL, STABLE SPEED, NO-ANIM, INF JUMP
+-- ============================================================
+
+repeat task.wait() until game:IsLoaded()
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+
+-- KONFIGURÁCIÓ (MINDEN JAVÍTVA)
+getgenv().KomaConfig = {
+    Speed = false,
+    SpeedVal = 40,
+    StealSpeed = 22, -- Ez a stabil lopáshoz
+    AutoSteal = false,
+    StealRadius = 20,
+    NoAnim = false,
+    InfJump = false,
+    Spin = false,
+    SpinVal = 45,
+    Aimbot = false,
+    AntiRagdoll = true
+}
+
+-- UI TÉMA (PACEKES LILA)
+local Theme = {
+    Main = Color3.fromRGB(10, 10, 10),
+    Accent = Color3.fromRGB(150, 0, 255),
+    Txt = Color3.fromRGB(255, 255, 255)
+}
+
+-- GUI LÉTREHOZÁSA (Kompakt és stabil)
+local ScreenGui = Instance.new("ScreenGui", LocalPlayer.PlayerGui)
+ScreenGui.Name = "KomaFix"
+ScreenGui.ResetOnSpawn = false
+
+local Main = Instance.new("Frame", ScreenGui)
+Main.Size = UDim2.new(0, 500, 0, 400)
+Main.Position = UDim2.new(0.5, -250, 0.5, -200)
+Main.BackgroundColor3 = Theme.Main
+Instance.new("UICorner", Main)
+local Stroke = Instance.new("UIStroke", Main); Stroke.Color = Theme.Accent; Stroke.Thickness = 2
+
+local Title = Instance.new("TextLabel", Main)
+Title.Size = UDim2.new(1, 0, 0, 50); Title.Text = "KOMA HUB : REPAIRED"; Title.TextColor3 = Theme.Accent
+Title.Font = "GothamBold"; Title.TextSize = 20; Title.BackgroundTransparency = 1
+
+local Scroll = Instance.new("ScrollingFrame", Main)
+Scroll.Size = UDim2.new(1, -20, 1, -70); Scroll.Position = UDim2.new(0, 10, 0, 60)
+Scroll.BackgroundTransparency = 1; Scroll.CanvasSize = UDim2.new(0,0,1.5,0); Scroll.ScrollBarThickness = 2
+
+local Layout = Instance.new("UIListLayout", Scroll); Layout.Padding = UDim.new(0, 5)
+
+-- FUNKCIÓK GYÁRTÁSA
+local function Toggle(txt, var)
+    local b = Instance.new("TextButton", Scroll)
+    b.Size = UDim2.new(1, 0, 0, 35); b.BackgroundColor3 = Color3.fromRGB(20,20,20)
+    b.Text = txt; b.TextColor3 = Theme.Txt; b.Font = "Gotham"; b.TextSize = 14
+    Instance.new("UICorner", b)
+    b.MouseButton1Click:Connect(function()
+        getgenv().KomaConfig[var] = not getgenv().KomaConfig[var]
+        b.BackgroundColor3 = getgenv().KomaConfig[var] and Theme.Accent or Color3.fromRGB(20,20,20)
+    end)
+end
+
+local function Slider(txt, var, min, max)
+    local f = Instance.new("Frame", Scroll); f.Size = UDim2.new(1, 0, 0, 45); f.BackgroundTransparency = 1
+    local l = Instance.new("TextLabel", f); l.Size = UDim2.new(1, 0, 0, 20); l.Text = txt .. ": " .. getgenv().KomaConfig[var]
+    l.TextColor3 = Theme.Txt; l.BackgroundTransparency = 1; l.Font = "Gotham"; l.TextSize = 12
+    local b = Instance.new("Frame", f); b.Size = UDim2.new(0.8, 0, 0, 4); b.Position = UDim2.new(0.1, 0, 0.7, 0); b.BackgroundColor3 = Color3.new(0.2,0.2,0.2)
+    local fill = Instance.new("Frame", b); fill.Size = UDim2.new(0.5, 0, 1, 0); fill.BackgroundColor3 = Theme.Accent
+    
+    f.InputBegan:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.MouseButton1 then
+            local run
+            run = RunService.RenderStepped:Connect(function()
+                if not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then run:Disconnect() return end
+                local p = math.clamp((UserInputService:GetMouseLocation().X - b.AbsolutePosition.X) / b.AbsoluteSize.X, 0, 1)
+                local v = math.floor(min + (max-min) * p)
+                getgenv().KomaConfig[var] = v
+                l.Text = txt .. ": " .. v
+                fill.Size = UDim2.new(p, 0, 1, 0)
+            end)
+        end
+    end)
+end
+
+Toggle("Auto Steal (FIXED)", "AutoSteal")
+Slider("Steal Radius", "StealRadius", 5, 40)
+Slider("Steal Speed", "StealSpeed", 18, 30)
+Toggle("Speed Boost", "Speed")
+Slider("WalkSpeed", "SpeedVal", 16, 150)
+Toggle("No-Anim (PACEK)", "NoAnim")
+Toggle("Infinite Jump", "InfJump")
+Toggle("Bat Aimbot", "Aimbot")
+Toggle("Spin Bot", "Spin")
+
+-- ** CORE LOGIC (VÉGSŐ JAVÍTÁS) **
+
+-- AUTO STEAL LOGIKA (KÜLÖN SZÁLON A STABILITÁSÉRT)
+task.spawn(function()
+    while task.wait(0.1) do
+        if getgenv().KomaConfig.AutoSteal then
+            pcall(function()
+                local char = LocalPlayer.Character
+                local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                if not hrp then return end
+
+                for _, p in pairs(Players:GetPlayers()) do
+                    if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                        local dist = (p.Character.HumanoidRootPart.Position - hrp.Position).Magnitude
+                        if dist <= getgenv().KomaConfig.StealRadius then
+                            -- Itt hívjuk meg a játék lopás funkcióját (ProximityPrompt vagy Event)
+                            local prompt = p.Character:FindFirstChildOfClass("ProximityPrompt") or p.Character:FindFirstChild("StealPrompt", true)
+                            if prompt then
+                                fireproximityprompt(prompt)
+                            end
+                        end
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+-- MOZGÁS ÉS FIZIKA FIX
+RunService.PostSimulation:Connect(function()
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if not hum or not hrp then return end
+
+    -- Speed Control (Lopás közben lassít, hogy ne szakadjon meg)
+    if getgenv().KomaConfig.Speed and hum.MoveDirection.Magnitude > 0 then
+        local isStealing = LocalPlayer:GetAttribute("Stealing") == true -- Játékfüggő attribútum ellenőrzés
+        local s = isStealing and getgenv().KomaConfig.StealSpeed or getgenv().KomaConfig.SpeedVal
+        hrp.CFrame = hrp.CFrame + (hum.MoveDirection * (s / 100))
+    end
+
+    -- Kényszerített No-Anim
+    if getgenv().KomaConfig.NoAnim then
+        hum.WalkSpeed = 0
+        for _, t in pairs(hum:GetPlayingAnimationTracks()) do t:Stop(0) end
+    end
+
+    -- Spin & Aimbot
+    if getgenv().KomaConfig.Spin then hrp.CFrame = hrp.CFrame * CFrame.Angles(0, math.rad(getgenv().KomaConfig.SpinVal), 0) end
+    
+    if getgenv().KomaConfig.Aimbot then
+        local t, d = nil, 30
+        for _, p in pairs(Players:GetPlayers()) do
+            if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                local dist = (p.Character.HumanoidRootPart.Position - hrp.Position).Magnitude
+                if dist < d then t = p.Character.HumanoidRootPart; d = dist end
+            end
+        end
+        if t then hrp.CFrame = CFrame.new(hrp.Position, Vector3.new(t.Position.X, hrp.Position.Y, t.Position.Z)) end
+    end
+    
+    -- Anti-Ragdoll
+    if getgenv().KomaConfig.AntiRagdoll and (hum:GetState() == Enum.HumanoidStateType.Ragdoll or hum:GetState() == Enum.HumanoidStateType.FallingDown) then
+        hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+    end
+end)
+
+-- Inf Jump
+UserInputService.JumpRequest:Connect(function()
+    if getgenv().KomaConfig.InfJump then LocalPlayer.Character:FindFirstChildOfClass("Humanoid"):ChangeState(Enum.HumanoidStateType.Jumping) end
+end)
+
+print("Koma Hub: FINAL REPAIR SUCCESSFUL")
